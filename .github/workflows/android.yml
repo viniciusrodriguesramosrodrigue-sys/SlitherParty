@@ -31,6 +31,11 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init SlitherParty com.slitherparty.app --web-dir www
           npx cap add android
+                    rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          cp res/mipmap-xxhdpi/*.png android/app/src/main/res/mipmap-xxhdpi/
+          cp res/mipmap-xxhdpi/*.png android/app/src/main/res/mipmap-xhdpi/
+          cp res/mipmap-xxhdpi/*.png android/app/src/main/res/mipmap-hdpi/
+          
 
       - name: Gerar APK
         run: |
