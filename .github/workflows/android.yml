@@ -37,7 +37,7 @@ jobs:
           cp res/mipmap-xxhdpi/*.png android/app/src/main/res/mipmap-hdpi/
                     cp res/mipmap-xxhdpi/*.png android/app/src/main/res/mipmap-mdpi/
           cp res/mipmap-xxhdpi/*.png android/app/src/main/res/mipmap-xxxhdpi/
-          rm -rf android/app/src/main/res/drawable*
+          
           
 
       - name: Gerar APK
