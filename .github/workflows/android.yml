@@ -14,18 +14,19 @@ jobs:
       - name: Instalar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
-      - name: Configurar Java JDK 17
+      - name: Configurar Java JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
 
       - name: Preparar arquivos do jogo
         run: |
           mkdir -p www
           cp index.html styles.css game.js www/ || true
+          rm -f build.gradle settings.gradle gradle.properties AndroidManifest.xml MainActivity.java android.yml
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init SlitherParty com.slitherparty.app --web-dir www
@@ -42,5 +43,6 @@ jobs:
         with:
           name: SlitherParty-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
 
     
