@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#061812">
+<title>Slither Party — Retro Offline 🐍🎄</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Ícones / gradientes compartilhados -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="hatRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff6a5c"/>
+      <stop offset="0.55" stop-color="#e3172b"/>
+      <stop offset="1" stop-color="#8f0618"/>
+    </linearGradient>
+    <linearGradient id="hatFur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d9e9f2"/>
+    </linearGradient>
+    <linearGradient id="hollyLeaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4fd27a"/>
+      <stop offset="1" stop-color="#0e6b33"/>
+    </linearGradient>
+    <linearGradient id="playTri" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d5a17"/>
+      <stop offset="1" stop-color="#042a08"/>
+    </linearGradient>
+  </defs>
+  <symbol id="santaHat" viewBox="0 0 64 64">
+    <path d="M9 47 C 11 30, 22 12, 41 9 C 52 7, 59 15, 57 31 C 53 25, 47 22, 43 24 C 48 31, 51 39, 53 47 Z" fill="url(#hatRed)"/>
+    <path d="M17 33 C 22 22, 30 15, 40 12" stroke="rgba(255,255,255,0.35)" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="5" y="43" width="52" height="13" rx="6.5" fill="url(#hatFur)"/>
+    <circle cx="56" cy="32" r="7.5" fill="url(#hatFur)"/>
+  </symbol>
+  <symbol id="holly" viewBox="0 0 48 48">
+    <path d="M24 26 C 14 30, 6 26, 3 16 C 8 18, 9 13, 13 14 C 13 9, 18 11, 20 7 C 24 14, 26 20, 24 26 Z" fill="url(#hollyLeaf)"/>
+    <path d="M24 26 C 34 30, 42 26, 45 16 C 40 18, 39 13, 35 14 C 35 9, 30 11, 28 7 C 24 14, 22 20, 24 26 Z" fill="url(#hollyLeaf)"/>
+    <circle cx="20" cy="29" r="4.5" fill="#e3172b"/>
+    <circle cx="28" cy="29" r="4.5" fill="#ff2e45"/>
+    <circle cx="24" cy="34" r="4.5" fill="#c9081f"/>
+  </symbol>
+</svg>
+
+<div id="app">
+
+  <!-- ═════════════ MENU ═════════════ -->
+  <section id="menuScreen" class="screen active">
+    <canvas id="menuBgCanvas"></canvas>
+    <svg class="xmas-corner tl"><use href="#holly"/></svg>
+    <svg class="xmas-corner bl"><use href="#holly"/></svg>
+
+    <div class="menu-layer menu-header">
+      <button class="top-gear-btn" id="openSettings" type="button" aria-label="Configurações">
+        <span class="top-gear-icon">⚙️</span>
+        <span>CONFIG</span>
+      </button>
+    </div>
+
+    <div class="menu-layer hero-area">
+      <div class="logo-box">
+        <svg class="santa-hat"><use href="#santaHat"/></svg>
+        <h1 class="logo-title"><span class="logo-slither">Slither</span><span class="logo-party">Party</span></h1>
+        <div class="logo-tag">Edição de Natal · Offline</div>
+      </div>
+
+      <svg class="xmas-garland" viewBox="0 0 310 32" aria-hidden="true">
+        <path d="M4 6 Q 80 30 155 10 Q 230 30 306 6" stroke="#1f7a3c" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M4 6 Q 80 30 155 10 Q 230 30 306 6" stroke="#2fb35a" stroke-width="1.5" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>
+        <g class="bulbs">
+          <circle cx="30" cy="14" r="4.5" fill="#ff3b4e"/>
+          <circle cx="62" cy="20" r="4.5" fill="#ffe047"/>
+          <circle cx="96" cy="21" r="4.5" fill="#3bc8ff"/>
+          <circle cx="128" cy="16" r="4.5" fill="#7dff5a"/>
+          <circle cx="182" cy="16" r="4.5" fill="#ff64cc"/>
+          <circle cx="214" cy="21" r="4.5" fill="#ffe047"/>
+          <circle cx="248" cy="20" r="4.5" fill="#ff3b4e"/>
+          <circle cx="280" cy="14" r="4.5" fill="#3bc8ff"/>
+        </g>
+      </svg>
+
+      <canvas class="mascot-stage" id="mascotCanvas" title="Toque para trocar a cor"></canvas>
+      <div class="skin-hint">Toque na cobrinha para trocar a cor</div>
+    </div>
+
+    <div class="menu-layer menu-actions">
+      <input class="nick-input" id="nickInput" type="text" maxlength="14" placeholder="Seu apelido" autocomplete="off" spellcheck="false" enterkeyhint="go">
+
+      <button class="play-btn-main" id="playBtn" type="button" aria-label="Jogar">
+        <span class="play-btn-base" aria-hidden="true"></span>
+        <span class="play-btn-face" aria-hidden="true">
+          <span class="play-btn-gloss"></span>
+          <span class="play-btn-shine"></span>
+        </span>
+        <span class="play-icon-wrap" aria-hidden="true">
+          <svg class="play-santa-hat"><use href="#santaHat"/></svg>
+          <svg class="play-triangle" viewBox="0 0 24 24"><path d="M8.2 4.6c-1.1-.7-2.4.1-2.4 1.4v12c0 1.3 1.4 2.1 2.4 1.4l9.6-6c1-.6 1-2.1 0-2.8z" fill="url(#playTri)"/></svg>
+        </span>
+        <span class="play-text-col">
+          <span class="play-label">JOGAR</span>
+          <span class="play-sub">Toque para começar</span>
+        </span>
+      </button>
+
+      <div class="menu-hint" id="menuHint">Mouse para guiar · Clique ou Espaço para acelerar</div>
+      <div class="best-line">Recorde: <b id="bestScore">0</b> · Gráficos: <b id="qualityLabel">Alto</b></div>
+    </div>
+  </section>
+
+  <!-- ═════════════ JOGO ═════════════ -->
+  <section id="gameScreen" class="screen">
+    <canvas id="gameCanvas"></canvas>
+    <div class="hud">
+      <div class="hud-score">
+        <div class="hud-score-label">Tamanho</div>
+        <div class="hud-score-value" id="hudScore">0</div>
+        <div class="hud-rank" id="hudRank">#1 de 1</div>
+      </div>
+      <ol class="leaderboard" id="leaderboard"></ol>
+      <canvas class="minimap" id="minimap" width="120" height="120"></canvas>
+      <div class="fps" id="fps"></div>
+      <button class="boost-btn" id="boostBtn" type="button" aria-label="Acelerar">⚡</button>
+    </div>
+
+    <div class="death-overlay" id="deathOverlay">
+      <div class="death-card">
+        <div class="death-title">Você foi eliminado!</div>
+        <div class="death-stats">
+          <div><span>Tamanho final</span><b id="deathScore">0</b></div>
+          <div><span>Melhor posição</span><b id="deathRank">#1</b></div>
+          <div><span>Recorde</span><b id="deathBest">0</b></div>
+        </div>
+        <button class="play-btn-main small" id="againBtn" type="button" aria-label="Jogar de novo">
+          <span class="play-btn-base" aria-hidden="true"></span>
+          <span class="play-btn-face" aria-hidden="true">
+            <span class="play-btn-gloss"></span>
+            <span class="play-btn-shine"></span>
+          </span>
+          <span class="play-icon-wrap" aria-hidden="true">
+            <svg class="play-triangle" viewBox="0 0 24 24"><path d="M8.2 4.6c-1.1-.7-2.4.1-2.4 1.4v12c0 1.3 1.4 2.1 2.4 1.4l9.6-6c1-.6 1-2.1 0-2.8z" fill="url(#playTri)"/></svg>
+          </span>
+          <span class="play-text-col"><span class="play-label">DE NOVO</span></span>
+        </button>
+        <button class="ghost-btn" id="menuBtn" type="button">Voltar ao menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════ CONFIGURAÇÕES ═════════════ -->
+  <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settingsTitle">Configurações</h2>
+        <button class="modal-close" id="closeSettings" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="setting-label">Qualidade gráfica</div>
+      <div class="quality-options" id="qualityOptions">
+        <button type="button" class="q-opt" data-q="low">
+          <b>Baixo</b><span>Máximo desempenho, visual simples</span>
+        </button>
+        <button type="button" class="q-opt" data-q="medium">
+          <b>Médio</b><span>Brilho, sombreado e neve leve</span>
+        </button>
+        <button type="button" class="q-opt" data-q="high">
+          <b>Alto ✨</b><span>Iluminação realista, sombras, reflexos, neve e luzes de Natal — com resolução dinâmica para rodar liso</span>
+        </button>
+      </div>
+      <label class="toggle-row">
+        <input type="checkbox" id="fpsToggle">
+        <span>Mostrar FPS</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
