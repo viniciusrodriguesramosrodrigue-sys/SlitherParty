@@ -32,16 +32,14 @@ jobs:
           npx cap init SlitherParty com.slitherparty.app --web-dir www
           npx cap add android
                     rm -rf android/app/src/main/res/mipmap-anydpi-v26
-                    IMG=$(find . -name "minhoca.png" | head -n 1)
-          cp "$IMG" android/app/src/main/res/mipmap-mdpi/ic_launcher.png || true
-          cp "$IMG" android/app/src/main/res/mipmap-hdpi/ic_launcher.png || true
-          cp "$IMG" android/app/src/main/res/mipmap-xhdpi/ic_launcher.png || true
-          cp "$IMG" android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png || true
-          cp "$IMG" android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png || true
-          cp "$IMG" android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png || true
-          cp "$IMG" android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png || true
-  
-          
+                    cp res/mipmap-xxhdpi/ic_launcher_foreground.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          cp res/mipmap-xxhdpi/ic_launcher_foreground.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          cp res/mipmap-xxhdpi/ic_launcher_foreground.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          cp res/mipmap-xxhdpi/ic_launcher_foreground.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          cp res/mipmap-xxhdpi/ic_launcher_foreground.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp res/mipmap-xxhdpi/ic_launcher_foreground.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+          cp res/mipmap-xxhdpi/ic_launcher_foreground.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+         
         
         
                 
