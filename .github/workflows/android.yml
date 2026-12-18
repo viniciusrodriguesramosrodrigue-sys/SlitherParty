@@ -32,10 +32,15 @@ jobs:
           npx cap init SlitherParty com.slitherparty.app --web-dir www
           npx cap add android
                     rm -rf android/app/src/main/res/mipmap-anydpi-v26
-                    for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-            cp minhoca.png android/app/src/main/res/$dir/ic_launcher.png
-            cp minhoca.png android/app/src/main/res/$dir/ic_launcher_round.png
-            done
+                    IMG=$(find . -name "minhoca.png" | head -n 1)
+          cp "$IMG" android/app/src/main/res/mipmap-mdpi/ic_launcher.png || true
+          cp "$IMG" android/app/src/main/res/mipmap-hdpi/ic_launcher.png || true
+          cp "$IMG" android/app/src/main/res/mipmap-xhdpi/ic_launcher.png || true
+          cp "$IMG" android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png || true
+          cp "$IMG" android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png || true
+          cp "$IMG" android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png || true
+          cp "$IMG" android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png || true
+  
           
         
         
