@@ -6,7 +6,7 @@
 
   const $ = (id) => document.getElementById(id);
   const TAU = Math.PI * 2;
-  const WORLD_R = 2100;
+  const WORLD_R = 4600;
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const angDiff = (a, b) => {
@@ -19,15 +19,15 @@
   /* ═════════════ QUALIDADE ═════════════ */
   const QUALITY = {
     low: {
-      label: 'Baixo', dpr: 1, food: 650, bots: 12, snow: 0,
+      label: 'Baixo', dpr: 1, food: 2200, bots: 16, snow: 0,
       shade: 0, shadows: false, glow: false, lights: false, vignette: false, sparks: false, dyn: false, taper: false, wave: false, squash: false,
     },
     medium: {
-      label: 'Médio', dpr: 1.5, food: 900, bots: 14, snow: 40,
+      label: 'Médio', dpr: 1.5, food: 3200, bots: 22, snow: 40,
       shade: 1, shadows: false, glow: true, lights: true, vignette: true, sparks: false, dyn: true, taper: true, wave: false, squash: false,
     },
     high: {
-      label: 'Alto', dpr: 2, food: 1150, bots: 16, snow: 110,
+      label: 'Alto', dpr: 2, food: 4200, bots: 28, snow: 110,
       shade: 2, shadows: true, glow: true, lights: true, vignette: true, sparks: true, dyn: true, taper: true, wave: true, squash: true,
     },
   };
@@ -90,7 +90,9 @@
   const BOT_SKINS = SKINS.length - 1;
   const FOOD_COLORS = ['#ff3b4e', '#ffe047', '#6dff3a', '#3bc8ff', '#ff64cc', '#c46bff', '#ffffff', '#ff9a2e', '#5effd8'];
   const BOT_NAMES = ['Rena Veloz', 'Papai Cobra', 'Duende', 'Biscoito', 'Floco', 'Pinheirinho', 'Estrela', 'Rabanada',
-    'Panetone', 'Sininho', 'Bengala', 'Neve', 'Trenó', 'Presentinho', 'Azevinho', 'Guirlanda', 'Chocolate', 'Gemada'];
+    'Panetone', 'Sininho', 'Bengala', 'Neve', 'Trenó', 'Presentinho', 'Azevinho', 'Guirlanda', 'Chocolate', 'Gemada',
+    'Vovó Noel', 'Mingau', 'Cometa', 'Pipoca', 'Lelê', 'Ratinho', 'Jujuba', 'Tchê', 'Gato Preto', 'Cacau',
+    'Zé Cobrinha', 'Mel', 'Trovão', 'Bolinha', 'Kiko', 'Dudu', 'Pudim', 'Faísca', 'Nuvem', 'Tapioca', 'Fumaça', 'Caramelo'];
 
   function hexToRgb(h) {
     const n = parseInt(h.slice(1), 16);
@@ -351,7 +353,7 @@
   let running = false, dead = false, deathTimer = 0, bestRank = 99;
   const cam = { x: 0, y: 0, zoom: 1 };
   const foodGrid = new Grid(110);
-  const segGrid = new Grid(90);
+  const segGrid = new Grid(120);
   let vignette = null;
   let selectedSkin = store.get('skin', 1) % SKINS.length;
 
@@ -374,37 +376,44 @@
   /* ═════════════ COBRA ═════════════ */
   let uid = 0;
   class Snake {
-    constructor(name, skin, x, y, isPlayer) {
+    constructor(name, skin, x, y, isPlayer, score) {
       this.id = ++uid;
       this.name = name;
       this.skin = skin;
       this.isPlayer = isPlayer;
       this.angle = Math.random() * TAU;
       this.target = this.angle;
-      this.score = isPlayer ? 20 : rand(15, 120);
+      this.score = isPlayer ? 20 : (score || rand(15, 120));
       this.alive = true;
       this.boost = false;
       this.boostAcc = 0;
       this.acc = isPlayer ? selectedCos : (Math.random() < 0.4 ? 'hat' : (Math.random() < 0.15 ? 'antlers' : 'none'));
       this.pulse = 0;
-      this.think = 0;
+      this.think = rand(0, 0.2);
+      this.skill = rand(0.55, 1);
+      this.hunter = Math.random() < 0.55;
+      this.wander = 0;
       this.segs = [];
+      // corpo já nasce curvado (um "C"), para cobras grandes não saírem retas do mapa
       const n = this.targetLen(), sp = this.spacing();
+      const bend = (Math.random() < 0.5 ? -1 : 1) * 2.4 / Math.max(n, 20);
+      let px = x, py = y, ph = this.angle;
       for (let i = 0; i < n; i++) {
-        this.segs.push({ x: x - Math.cos(this.angle) * i * sp, y: y - Math.sin(this.angle) * i * sp, o: this });
+        this.segs.push({ x: px, y: py, o: this });
+        ph += bend; px -= Math.cos(ph) * sp; py -= Math.sin(ph) * sp;
       }
     }
-    get radius() { return 12 + Math.min(24, Math.sqrt(this.score) * 0.7); }
+    get radius() { return 16 + Math.min(26, Math.sqrt(Math.max(0, this.score)) * 0.85); }
     spacing() { return this.radius * 0.46; }
-    targetLen() { return Math.min(420, Math.floor(16 + this.score / 2.6)); }
+    targetLen() { return Math.min(520, Math.floor(16 + this.score / 2.6)); }
 
     update(dt) {
       const r = this.radius;
-      const maxTurn = (5.2 - Math.min(2.6, r * 0.075)) * dt;
+      const maxTurn = (5.2 - Math.min(2.6, r * 0.06)) * dt;
       this.angle += clamp(angDiff(this.target, this.angle), -maxTurn, maxTurn);
 
       const canBoost = this.boost && this.score > 14;
-      const speed = (canBoost ? 340 : 170) * dt;
+      const speed = (canBoost ? 360 : 190) * dt;
       const head = this.segs[0];
       head.x += Math.cos(this.angle) * speed;
       head.y += Math.sin(this.angle) * speed;
@@ -420,7 +429,6 @@
 
       const tl = this.targetLen();
       if (segs.length < tl) {
-        // novo segmento já nasce no lugar certo, atrás da cauda (sem empilhar)
         const t = segs[segs.length - 1], q = segs[segs.length - 2] || segs[0];
         let dx = t.x - q.x, dy = t.y - q.y; const d = Math.sqrt(dx * dx + dy * dy);
         if (d > 0.001) { dx /= d; dy /= d; } else { dx = -Math.cos(this.angle); dy = -Math.sin(this.angle); }
@@ -455,72 +463,96 @@
       if (this.isPlayer) onPlayerDeath();
     }
 
-    probe(angle, dist) {
-      const h = this.segs[0];
-      for (let k = 0.45; k <= 1.01; k += 0.55) {
-        const px = h.x + Math.cos(angle) * dist * k, py = h.y + Math.sin(angle) * dist * k;
-        if (px * px + py * py > (WORLD_R - 70) ** 2) return true;
-        const hit = segGrid.query(px, py, this.radius + 26, (s) => {
-          if (s.o === this || !s.o.alive) return false;
-          const dx = s.x - px, dy = s.y - py, rr = this.radius + s.o.radius + 6;
+    // distância livre à frente (anda de 30 em 30 px até bater em parede ou outra cobra)
+    clearance(angle, maxD) {
+      const h = this.segs[0], R = this.radius, lim = (WORLD_R - 60) ** 2;
+      for (let d = 30; d <= maxD; d += 30) {
+        const px = h.x + Math.cos(angle) * d, py = h.y + Math.sin(angle) * d;
+        if (px * px + py * py > lim) return d;
+        const hit = segGrid.query(px, py, R + 40, (s) => {
+          const o = s.o;
+          if (o === this || !o.alive) return false;
+          const dx = s.x - px, dy = s.y - py, rr = (R + o.radius) * 0.8 + 6;
           return dx * dx + dy * dy < rr * rr;
         });
-        if (hit) return true;
+        if (hit) return d;
       }
-      return false;
+      return maxD;
+    }
+
+    bestOf(angles, look) {
+      let best = angles[0], bs = -1e9;
+      for (const a of angles) {
+        const sc = this.clearance(a, look) - Math.abs(angDiff(a, this.angle)) * 14;
+        if (sc > bs) { bs = sc; best = a; }
+      }
+      return best;
     }
 
     ai(dt) {
       this.think -= dt;
       if (this.think > 0) return;
-      this.think = rand(0.12, 0.26);
-      const h = this.segs[0];
-      const look = 80 + this.radius * 3.4;
-
-      if (this.probe(this.angle, look)) {
-        const opts = [0.7, -0.7, 1.4, -1.4, 2.2, -2.2, Math.PI];
-        const start = Math.random() < 0.5 ? 0 : 1;
-        const flip = start ? -1 : 1;
-        for (let i = 0; i < opts.length; i++) {
-          const o = opts[i] * flip;
-          if (!this.probe(this.angle + o, look)) { this.target = this.angle + o; break; }
-        }
-        this.boost = this.score > 60 && Math.random() < 0.25;
-        return;
-      }
-
+      this.think = rand(0.08, 0.18) * (1.5 - this.skill);
+      const h = this.segs[0], R = this.radius;
+      const look = 150 + R * 4;
       const dC = Math.hypot(h.x, h.y);
-      if (dC > WORLD_R - 320) {
-        this.target = Math.atan2(-h.y, -h.x) + rand(-0.5, 0.5);
-        this.boost = false;
-        return;
+      this.boost = false;
+
+      // quem está perto: ameaça (maior e vindo pra cima de mim) ou presa (menor)
+      let threat = null, td = 1e9, prey = null, pd = 1e9;
+      for (const o of snakes) {
+        if (o === this || !o.alive) continue;
+        const oh = o.segs[0], dx = oh.x - h.x, dy = oh.y - h.y, d = Math.hypot(dx, dy);
+        if (o.score > this.score * 1.1) {
+          if (d < 380 + o.radius * 2 && Math.abs(angDiff(o.angle, Math.atan2(-dy, -dx))) < 1.1 && d < td) { td = d; threat = o; }
+        } else if (this.hunter && o.score < this.score * 0.85 && d < 650 && d < pd) { pd = d; prey = o; }
       }
 
-      // caçar o jogador às vezes, se for maior
-      if (player && player.alive && this.score > player.score * 1.3 && Math.random() < 0.18) {
-        const ph = player.segs[0];
-        const dx = ph.x - h.x, dy = ph.y - h.y;
-        if (dx * dx + dy * dy < 420 * 420) {
-          const ax = ph.x + Math.cos(player.angle) * 120, ay = ph.y + Math.sin(player.angle) * 120;
-          this.target = Math.atan2(ay - h.y, ax - h.x);
-          this.boost = this.score > 50 && Math.random() < 0.5;
-          return;
+      let want = this.angle, set = false;
+      if (threat) {
+        const th = threat.segs[0], away = Math.atan2(h.y - th.y, h.x - th.x);
+        want = this.bestOf([0, 0.5, -0.5, 1, -1, 1.6, -1.6].map((o) => away + o), look);
+        this.boost = td < 280 && this.score > 40;
+        set = true;
+      } else if (prey && dC < WORLD_R - 700) {
+        // corta a frente da presa para ela bater no meu corpo
+        const ph = prey.segs[0], lead = clamp(pd * 0.75, 90, 420);
+        const a = Math.atan2(ph.y + Math.sin(prey.angle) * lead - h.y, ph.x + Math.cos(prey.angle) * lead - h.x);
+        const probeD = Math.min(pd, look * 1.4);
+        if (this.clearance(a, probeD) >= probeD * 0.8) {
+          want = a; set = true;
+          this.boost = this.score > 60 && pd < 500 && Math.abs(angDiff(a, this.angle)) < 0.5;
         }
       }
 
-      let best = null, bestS = 0;
-      foodGrid.query(h.x, h.y, 360, (f) => {
-        if (f.dead) return false;
-        const dx = f.x - h.x, dy = f.y - h.y;
-        const d = Math.sqrt(dx * dx + dy * dy) + 20;
-        const turn = Math.abs(angDiff(Math.atan2(dy, dx), this.angle));
-        const s = (f.v * 40) / (d * (1 + turn * 0.8));
-        if (s > bestS) { bestS = s; best = f; }
-        return false;
-      });
-      if (best) this.target = Math.atan2(best.y - h.y, best.x - h.x);
-      else this.target = this.angle + rand(-0.6, 0.6);
-      this.boost = best && best.v > 3 && this.score > 40 && Math.random() < 0.3;
+      if (!set) {
+        let best = null, bestS = 0;
+        foodGrid.query(h.x, h.y, 520, (f) => {
+          if (f.dead) return false;
+          const dx = f.x - h.x, dy = f.y - h.y;
+          const d = Math.sqrt(dx * dx + dy * dy) + 20;
+          const turn = Math.abs(angDiff(Math.atan2(dy, dx), this.angle));
+          const sc = (Math.pow(f.v, 1.3) * 40) / (d * (1 + turn * 0.8));
+          if (sc > bestS) { bestS = sc; best = f; }
+          return false;
+        });
+        if (best) {
+          want = Math.atan2(best.y - h.y, best.x - h.x);
+          this.boost = best.v > 3 && this.score > 60 && Math.random() < 0.3;
+        } else {
+          this.wander = clamp(this.wander + rand(-0.35, 0.35), -1, 1);
+          want = this.angle + this.wander * 0.6;
+        }
+      }
+
+      if (dC > WORLD_R - 500) { want = Math.atan2(-h.y, -h.x) + rand(-0.4, 0.4); this.boost = false; }
+
+      // segurança final: se o caminho está bloqueado, escolhe a melhor saída
+      if (this.clearance(want, look) < look * 0.7) {
+        want = this.bestOf([want, this.angle + 0.5, this.angle - 0.5, this.angle + 1.1, this.angle - 1.1, this.angle + 1.8, this.angle - 1.8, this.angle + Math.PI], look);
+        if (this.score > 60 && Math.random() < 0.2) this.boost = true;
+      }
+      this.target = want;
     }
   }
 
@@ -533,16 +565,18 @@
   }
 
   /* ═════════════ MUNDO ═════════════ */
-  function spawnBot() {
-    let x, y, tries = 0;
+  function spawnBot(score) {
+    let x, y, tries = 0, ok;
     do {
-      const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * (WORLD_R - 400);
+      const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * (WORLD_R - 800);
       x = Math.cos(a) * r; y = Math.sin(a) * r; tries++;
-    } while (player && player.alive && Math.hypot(x - player.segs[0].x, y - player.segs[0].y) < 700 && tries < 20);
+      ok = !(player && player.alive && Math.hypot(x - player.segs[0].x, y - player.segs[0].y) < 900);
+      if (ok) for (const o of snakes) { if (o.alive && Math.hypot(x - o.segs[0].x, y - o.segs[0].y) < 450) { ok = false; break; } }
+    } while (!ok && tries < 30);
     const used = new Set(snakes.map((s) => s.name));
     const free = BOT_NAMES.filter((n) => !used.has(n));
     const name = free.length ? free[(Math.random() * free.length) | 0] : 'Bot ' + uid;
-    snakes.push(new Snake(name, SKINS[(Math.random() * BOT_SKINS) | 0], x, y, false));
+    snakes.push(new Snake(name, SKINS[(Math.random() * BOT_SKINS) | 0], x, y, false, score === undefined ? rand(80, 450) : score));
   }
 
   function initWorld() {
@@ -551,7 +585,7 @@
     const nick = ($('nickInput').value || '').trim() || 'Você';
     player = new Snake(nick, SKINS[selectedSkin], rand(-300, 300), rand(-300, 300), true);
     snakes.push(player);
-    for (let i = 0; i < Q.bots; i++) spawnBot();
+    for (let i = 0; i < Q.bots; i++) spawnBot(120 + Math.pow(Math.random(), 1.8) * 600);
     for (let i = 0; i < Q.food; i++) spawnFood();
     cam.x = player.segs[0].x; cam.y = player.segs[0].y;
     cam.zoom = baseZoom();
@@ -568,7 +602,7 @@
   }
 
   /* ═════════════ TAMANHO / RESOLUÇÃO ═════════════ */
-  function baseZoom() { return clamp(Math.min(W, H) / 720, 0.66, 1.2); }
+  function baseZoom() { return clamp(Math.min(W, H) / 470, 0.8, 1.3); }
 
   function resize() {
     W = window.innerWidth; H = window.innerHeight;
@@ -648,7 +682,7 @@
     for (const s of snakes) {
       if (!s.alive) continue;
       const segs = s.segs;
-      for (let i = 0; i < segs.length; i++) segGrid.insert(segs[i].x, segs[i].y, segs[i]);
+      for (let i = 0; i < segs.length; i += 2) segGrid.insert(segs[i].x, segs[i].y, segs[i]);
     }
     foodGrid.clear();
     for (const f of foods) foodGrid.insert(f.x, f.y, f);
@@ -692,7 +726,7 @@
     for (const s of snakes) {
       if (!s.alive) continue;
       const h = s.segs[0], r = s.radius;
-      const hit = segGrid.query(h.x, h.y, r + 32, (seg) => {
+      const hit = segGrid.query(h.x, h.y, r + 56, (seg) => {
         const o = seg.o;
         if (o === s || !o.alive) return false;
         const dx = seg.x - h.x, dy = seg.y - h.y, rr = (r + o.radius) * 0.82;
@@ -711,7 +745,7 @@
 
     const before = snakes.length;
     snakes = snakes.filter((s) => s.alive || s === player);
-    for (let k = snakes.length; k < before; k++) { const g = gen; setTimeout(() => { if (running && g === gen) spawnBot(); }, rand(800, 2500)); }
+    for (let k = snakes.length; k < before; k++) { const g = gen; setTimeout(() => { if (running && g === gen) spawnBot(rand(80, 450)); }, rand(800, 2500)); }
 
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
@@ -726,7 +760,7 @@
       const k = 1 - Math.pow(0.0006, dt);
       cam.x += (h.x - cam.x) * k; cam.y += (h.y - cam.y) * k;
     }
-    const zTarget = baseZoom() * clamp(1.2 - player.radius * 0.014, 0.6, 1);
+    const zTarget = baseZoom() * clamp(1.08 - (player.radius - 18) * 0.0105, 0.55, 1.05);
     cam.zoom += (zTarget - cam.zoom) * Math.min(1, dt * 1.5);
 
     lbTimer -= dt;
@@ -773,7 +807,7 @@
     // luzes de Natal na borda
     if (Q.lights) {
       ctx.globalCompositeOperation = 'lighter';
-      const n = 240, sz = Q.shade === 2 ? 70 : 50;
+      const n = 520, sz = Q.shade === 2 ? 70 : 50;
       for (let i = 0; i < n; i++) {
         const a = (i / n) * TAU;
         const x = Math.cos(a) * (WORLD_R + 18), y = Math.sin(a) * (WORLD_R + 18);
@@ -900,7 +934,7 @@
         const w = Math.sin(time * 0.006 * (boosting ? 1.8 : 1) - i * 0.55) * amp;
         px0 += (nx / nl) * w; py0 += (ny / nl) * w;
       }
-      const tp = Q.taper ? 1 - 0.42 * Math.pow(i / n, 1.4) : 1;
+      const u = i / n, tp = u < 0.55 ? 1 : 1 - 0.5 * Math.pow((u - 0.55) / 0.45, 1.3);
       const sq = i < 6 && s.pulse > 0 ? 1 + s.pulse * 0.16 * (1 - i / 6) : 1;
       const fs = full * tp * sq, hf = fs / 2;
       ctx.drawImage(sprites[((i / step) | 0) % sprites.length], px0 - hf, py0 - hf, fs, fs);
@@ -938,12 +972,16 @@
       ctx.restore();
     }
 
-    // nome
-    if (!s.isPlayer && Q.shade && settings.names) {
-      ctx.font = `800 ${Math.round(12 / cam.zoom)}px Trebuchet MS, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      ctx.fillText(s.name, h.x, h.y - r - 14 / cam.zoom);
+    // nome em cima da cabeça
+    if (s.isPlayer || settings.names) {
+      const fz = 13 / cam.zoom + r * 0.12;
+      ctx.font = `${fz}px 'Lilita One', 'Trebuchet MS', sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+      const ny = h.y - r * (s.acc === 'none' ? 1.15 : 2.05) - 6 / cam.zoom;
+      ctx.lineWidth = 3 / cam.zoom; ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+      ctx.strokeText(s.name, h.x, ny);
+      ctx.fillStyle = s.isPlayer ? '#ffe047' : '#ffffff';
+      ctx.fillText(s.name, h.x, ny);
     }
   }
 
@@ -967,7 +1005,7 @@
     const rank = sorted.indexOf(player) + 1;
     if (player.alive) {
       $('hudScore').textContent = Math.floor(player.score * 10);
-      $('hudRank').textContent = `#${rank} de ${sorted.length}`;
+      $('hudRank').textContent = `${rank} de ${sorted.length}`;
       if (rank > 0) bestRank = Math.min(bestRank, rank);
     }
     const top = sorted.slice(0, 8);
@@ -1059,37 +1097,37 @@
     }
   }
 
-  // Desenha uma cobra horizontal (usada no botão do menu, no palco de skins e no montador)
+  // Desenha uma cobra horizontal gordinha (mesmas proporções da partida)
   function drawSnakeStrip(g, w, h, skin, t, opts) {
     const o = opts || {};
-    const n = o.n || 22;
-    const rad = Math.min(o.maxR || 11, h * (o.hk || 0.13), Math.max(5, (w - 16) / ((n - 1) * 0.95 + 2)));
-    const sp = rad * 0.95, step = stepOf(skin);
-    const sprites = skin.map(segSprite);
-    const total = (n - 1) * sp, x0 = w / 2 - total / 2;
-    const amp = h * (o.amp === undefined ? 0.16 : o.amp);
+    const rad = o.rad || clamp(h * 0.13, 8, 24);
+    const sp = rad * 0.46;
+    const n = Math.max(14, Math.round(Math.min(w * 0.72, o.maxLen || 560) / sp));
+    const step = stepOf(skin), sprites = skin.map(segSprite);
+    const amp = rad * (o.amp === undefined ? 0.9 : o.amp);
+    const x0 = w / 2 - ((n - 1) * sp) / 2;
     const pts = [];
-    for (let i = 0; i < n; i++) pts.push([x0 + i * sp, h * 0.56 + Math.sin(t * 0.004 - i * 0.45) * amp]);
-    const sh = shadowSprite();
-    for (const [x, y] of pts) g.drawImage(sh, x - rad * 1.2 + 3, y - rad * 1.2 + 6, rad * 2.4, rad * 2.4);
+    for (let i = 0; i < n; i++) pts.push([x0 + i * sp, h * 0.5 + Math.sin(t * 0.003 - i * 0.12) * amp]);
     const k = (rad * 2) / (SPR * 2), full = (SPR * 2 + PAD * 2) * k;
+    const sh = shadowSprite();
+    for (let i = 0; i < n; i += 2) g.drawImage(sh, pts[i][0] - rad * 1.3 + 3, pts[i][1] - rad * 1.3 + 7, rad * 2.6, rad * 2.6);
     for (let i = 0; i < n; i++) {
-      const [x, y] = pts[i];
-      const tp = Q.taper ? 1 - 0.4 * Math.pow((n - 1 - i) / n, 1.4) : 1;
+      const [x, y] = pts[i], u = (n - 1 - i) / n;
+      const tp = u < 0.55 ? 1 : 1 - 0.5 * Math.pow((u - 0.55) / 0.45, 1.3);
       const fs = full * tp;
-      g.drawImage(sprites[((n - 1 - i) / step | 0) % sprites.length], x - fs / 2, y - fs / 2, fs, fs);
+      g.drawImage(sprites[(((n - 1 - i) / step) | 0) % sprites.length], x - fs / 2, y - fs / 2, fs, fs);
     }
-    const [hx, hy] = pts[n - 1], [bx, by] = pts[n - 2];
+    const [hx, hy] = pts[n - 1], [bx, by] = pts[n - 4];
     const a = Math.atan2(hy - by, hx - bx), ca = Math.cos(a), sa = Math.sin(a);
-    const er = rad * 0.4;
+    const er = rad * 0.38;
     for (let e = -1; e <= 1; e += 2) {
-      const ex = hx + ca * rad * 0.3 - sa * rad * 0.48 * e, ey = hy + sa * rad * 0.3 + ca * rad * 0.48 * e;
+      const ex = hx + ca * rad * 0.32 - sa * rad * 0.46 * e, ey = hy + sa * rad * 0.32 + ca * rad * 0.46 * e;
       g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, er, 0, TAU); g.fill();
-      g.fillStyle = '#0b0f14'; g.beginPath(); g.arc(ex + ca * er * 0.35, ey + sa * er * 0.35, er * 0.55, 0, TAU); g.fill();
+      g.fillStyle = '#0b0f14'; g.beginPath(); g.arc(ex + ca * er * 0.4, ey + sa * er * 0.4, er * 0.55, 0, TAU); g.fill();
     }
     const acc = o.acc === undefined ? selectedCos : o.acc;
     if (acc === 'hat' || acc === 'antlers') {
-      const hs = rad * 2.2;
+      const hs = rad * 1.9;
       g.save();
       g.translate(hx - ca * rad * 0.3, hy - sa * rad * 0.3);
       g.rotate(a - Math.PI / 2);
@@ -1174,7 +1212,7 @@
     if (!skinOn) return;
     skinRaf = requestAnimationFrame(skinFrame);
     sStageCtx.clearRect(0, 0, W, H);
-    const bw = Math.min(W * 0.62, 420), bh = Math.min(H * 0.55, 260);
+    const bw = Math.min(W * 0.8, 640), bh = Math.min(H * 0.6, 260);
     const cx = W / 2, cy = H * 0.5;
     if (skinSlideDir) {
       skinSlide += 0.09;
@@ -1185,7 +1223,7 @@
       sStageCtx.save();
       sStageCtx.globalAlpha = alpha;
       sStageCtx.translate(cx - bw / 2 + off, cy - bh / 2);
-      drawSnakeStrip(sStageCtx, bw, bh, SKINS[idx], t, { n: 26, maxR: 20, hk: 0.14, amp: 0.1 });
+      drawSnakeStrip(sStageCtx, bw, bh, SKINS[idx], t, { rad: clamp(bh * 0.14, 10, 24), maxLen: 560 });
       sStageCtx.restore();
     };
     if (skinSlideDir) {
@@ -1298,7 +1336,7 @@
     bPrev.width = Math.max(1, Math.round(r.width * dpr)); bPrev.height = Math.max(1, Math.round(r.height * dpr));
     const g = bPrev.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, r.width, r.height);
-    drawSnakeStrip(g, r.width, r.height, [$('bc0').value, $('bc1').value, $('bc2').value], 0, { n: 24, maxR: 14, hk: 0.3, amp: 0.1, acc: 'none' });
+    drawSnakeStrip(g, r.width, r.height, [$('bc0').value, $('bc1').value, $('bc2').value], 0, { rad: 10, maxLen: 300, amp: 0.5, acc: 'none' });
   }
   $('buildBtn').addEventListener('click', () => {
     const cu = SKINS[SKINS.length - 1];
@@ -1359,6 +1397,46 @@
   let resizeT = 0;
   window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 120); });
   document.addEventListener('visibilitychange', () => { last = 0; });
+
+  /* ═════════════ Luzes de Natal, cronômetro e fonte ═════════════ */
+  function buildLights() {
+    const el = $('lights'), NS = 'http://www.w3.org/2000/svg', segN = 8;
+    let d = 'M0 2';
+    for (let k = 0; k < segN; k++) { const x0 = (k * 100) / segN, x1 = ((k + 1) * 100) / segN; d += ` Q ${(x0 + x1) / 2} 8 ${x1} 2`; }
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 10'); svg.setAttribute('preserveAspectRatio', 'none');
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.append(p); el.append(svg);
+    const cols = ['#ff4d5e', '#ffd23b', '#5ee06a', '#4db8ff', '#ff7ad0'];
+    let c = 0;
+    for (let k = 0; k < segN; k++) {
+      for (const t of [0.25, 0.5, 0.75]) {
+        const y = 2 * (1 - t) * (1 - t) + 16 * t * (1 - t) + 2 * t * t, col = cols[c % 5];
+        const b = document.createElement('i');
+        b.style.left = ((k + t) * 100) / segN + '%';
+        b.style.top = y * 3.4 - 1 + 'px';
+        b.style.background = col; b.style.boxShadow = `0 0 8px ${col}`;
+        b.style.animationDelay = -((c * 0.37) % 1.9) + 's';
+        el.append(b); c++;
+      }
+    }
+  }
+  buildLights();
+
+  // Cronômetro real: usa a hora do aparelho, termina domingo 20/12/2026 às 12:00 (horário de Brasília)
+  const TIMER_END = Date.parse('2026-12-20T12:00:00-03:00');
+  const pad2 = (n) => String(n).padStart(2, '0');
+  function tickTimer() {
+    const ms = Math.max(0, TIMER_END - Date.now());
+    const sec = Math.floor(ms / 1000), d = Math.floor(sec / 86400);
+    $('timerVal').textContent = (d > 0 ? d + 'd ' : '') + pad2(Math.floor((sec % 86400) / 3600)) + ':' + pad2(Math.floor((sec % 3600) / 60)) + ':' + pad2(sec % 60);
+    const done = ms === 0;
+    $('timer').classList.toggle('done', done);
+    $('timerLbl').textContent = done ? 'Encerrado' : 'Termina em';
+  }
+  tickTimer();
+  setInterval(tickTimer, 250);
+
+  if (document.fonts && document.fonts.load) document.fonts.load("16px 'Lilita One'");
 
   resize();
   refreshMenuInfo();
