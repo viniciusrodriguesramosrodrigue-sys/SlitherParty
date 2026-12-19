@@ -20,15 +20,15 @@
   const QUALITY = {
     low: {
       label: 'Baixo', dpr: 1, food: 650, bots: 12, snow: 0,
-      shade: 0, shadows: false, glow: false, lights: false, vignette: false, sparks: false, dyn: false,
+      shade: 0, shadows: false, glow: false, lights: false, vignette: false, sparks: false, dyn: false, taper: false, wave: false, squash: false,
     },
     medium: {
       label: 'Médio', dpr: 1.5, food: 900, bots: 14, snow: 40,
-      shade: 1, shadows: false, glow: true, lights: true, vignette: true, sparks: false, dyn: true,
+      shade: 1, shadows: false, glow: true, lights: true, vignette: true, sparks: false, dyn: true, taper: true, wave: false, squash: false,
     },
     high: {
       label: 'Alto', dpr: 2, food: 1150, bots: 16, snow: 110,
-      shade: 2, shadows: true, glow: true, lights: true, vignette: true, sparks: true, dyn: true,
+      shade: 2, shadows: true, glow: true, lights: true, vignette: true, sparks: true, dyn: true, taper: true, wave: true, squash: true,
     },
   };
 
@@ -44,6 +44,10 @@
   const settings = {
     quality: QUALITY[store.get('quality', defaultQuality)] ? store.get('quality', defaultQuality) : defaultQuality,
     fps: store.get('fps', false),
+    fpsCap: store.get('fpsCap', 0),
+    dyn: store.get('dyn', true),
+    snow: store.get('snow', true),
+    names: store.get('names', true),
   };
   let Q = QUALITY[settings.quality];
 
@@ -59,7 +63,31 @@
     ['#ff64cc', '#ffd1ec'],
     ['#ffffff', '#9fe8ff'],
     ['#ff7a2e', '#ffe066'],
+    ['#ff3b4e', '#ff9a2e', '#ffe047', '#6dff3a', '#3bc8ff', '#5b4bff', '#c46bff'],
+    ['#1f1f2e', '#ffd23b'],
+    ['#2fa84f', '#e2382d'],
+    ['#9fe8ff', '#3bc8ff', '#ffffff'],
+    ['#ffe066', '#ffffff', '#ffe066', '#e2382d'],
+    ['#6b3a1e', '#c98a4b'],
+    ['#ff9fd0', '#c46bff', '#6bd6ff'],
+    ['#14532d', '#e2382d', '#ffe047'],
+    ['#ffffff', '#e2382d'],
+    ['#ff7a2e', '#ffe066', '#ff3b4e'],
+    ['#3d2b8f', '#c46bff', '#ff64cc'],
+    ['#b8ff3a', '#1b5e20'],
+    ['#ffd700', '#fff4a8', '#c98a00'],
+    ['#00f0ff', '#ff00d4'],
   ];
+  const SKIN_NAMES = ['Papai Noel', 'Pinheiro', 'Gelo', 'Dourada', 'Aurora', 'Natalina', 'Menta', 'Algodão-doce', 'Neve', 'Biscoito',
+    'Arco-íris', 'Carvão', 'Azevinho', 'Cristal', 'Bengala', 'Chocolate', 'Fada', 'Floresta', 'Pirulito', 'Lareira',
+    'Noite', 'Limão', 'Ouro', 'Neon'];
+  const CUSTOM_DEFAULT = ['#ff7a2e', '#ffe066', '#3bc8ff'];
+  const CUSTOM_STEP = 3;
+  SKINS.push(store.get('custom', CUSTOM_DEFAULT));
+  SKIN_NAMES.push('Minha cobra');
+  let customStep = store.get('customStep', CUSTOM_STEP);
+  const stepOf = (skin) => (skin === SKINS[SKINS.length - 1] ? customStep : 3);
+  const BOT_SKINS = SKINS.length - 1;
   const FOOD_COLORS = ['#ff3b4e', '#ffe047', '#6dff3a', '#3bc8ff', '#ff64cc', '#c46bff', '#ffffff', '#ff9a2e', '#5effd8'];
   const BOT_NAMES = ['Rena Veloz', 'Papai Cobra', 'Duende', 'Biscoito', 'Floco', 'Pinheirinho', 'Estrela', 'Rabanada',
     'Panetone', 'Sininho', 'Bengala', 'Neve', 'Trenó', 'Presentinho', 'Azevinho', 'Guirlanda', 'Chocolate', 'Gemada'];
@@ -183,6 +211,34 @@
     return c;
   }
 
+  const COSMETICS = [
+    { id: 'none', name: 'Nenhum' },
+    { id: 'hat', name: 'Gorro de Papai Noel', exclusive: true },
+    { id: 'antlers', name: 'Chifres de rena' },
+  ];
+  let selectedCos = store.get('cos', 'hat');
+  if (!COSMETICS.some((c) => c.id === selectedCos)) selectedCos = 'hat';
+
+  function antlerSprite() {
+    let c = spriteCache.get('antl' + Q.shade);
+    if (c) return c;
+    c = mkCanvas(128, 128);
+    const g = c.getContext('2d');
+    g.scale(2, 2);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const sx of [-1, 1]) {
+      g.save(); g.translate(32, 54); g.scale(sx, 1);
+      g.strokeStyle = '#5a3418'; g.lineWidth = 6;
+      g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(14, -18, 20, -34); g.stroke();
+      g.beginPath(); g.moveTo(13, -14); g.lineTo(24, -18); g.stroke();
+      g.beginPath(); g.moveTo(17, -26); g.lineTo(9, -34); g.stroke();
+      if (Q.shade) { g.strokeStyle = '#a86a36'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(14, -18, 20, -34); g.stroke(); }
+      g.restore();
+    }
+    spriteCache.set('antl' + Q.shade, c);
+    return c;
+  }
+
   // Gorro de Natal desenhado uma vez (aponta para "cima")
   function hatSprite() {
     let c = spriteCache.get('hat' + Q.shade);
@@ -212,15 +268,23 @@
     g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
 
+  const BACKGROUNDS = [
+    { name: 'Floresta', base: '#0b2a1f', a: '#1d5a43', b: '#0f3427', flat: '#123b2c', line: 'rgba(126,247,200,0.07)', rim: '#d91a2e' },
+    { name: 'Gelo', base: '#0a1c33', a: '#2f6fb5', b: '#173d6b', flat: '#1c4a80', line: 'rgba(190,230,255,0.10)', rim: '#3bc8ff' },
+    { name: 'Noite', base: '#120a24', a: '#4a2f8c', b: '#241447', flat: '#2c1a58', line: 'rgba(210,180,255,0.08)', rim: '#c46bff' },
+    { name: 'Chocolate', base: '#24110a', a: '#7a4a2b', b: '#3e2214', flat: '#4d2b19', line: 'rgba(255,220,180,0.08)', rim: '#ffe047' },
+  ];
+  let bgIndex = clamp(store.get('bg', 0), 0, BACKGROUNDS.length - 1);
+
   // Piso hexagonal (padrão repetido, desenhado em 2x para ficar nítido)
   let floorPattern = null;
-  function buildFloor(ctx) {
-    const R = 44, S = 2;                       // raio do hex em unidades do mundo, escala do tile
+  function makeFloorTile(pal, shade) {
+    const R = 44, S = 2;
     const w = Math.sqrt(3) * R, h = 3 * R;
     const c = mkCanvas(Math.round(w * S), Math.round(h * S));
     const g = c.getContext('2d');
     g.scale(c.width / w, c.height / h);
-    g.fillStyle = '#0b2a1f'; g.fillRect(0, 0, w, h);
+    g.fillStyle = pal.base; g.fillRect(0, 0, w, h);
     const centers = [[0, 0], [w, 0], [w / 2, 1.5 * R], [0, 3 * R], [w, 3 * R]];
     for (const [x, y] of centers) {
       g.beginPath();
@@ -230,25 +294,23 @@
         i ? g.lineTo(px, py) : g.moveTo(px, py);
       }
       g.closePath();
-      if (Q.shade) {
+      if (shade) {
         const gr = g.createRadialGradient(x - R * 0.25, y - R * 0.3, 2, x, y, R);
-        gr.addColorStop(0, Q.shade === 2 ? '#1d5a43' : '#174a37');
-        gr.addColorStop(1, '#0f3427');
+        gr.addColorStop(0, pal.a); gr.addColorStop(1, pal.b);
         g.fillStyle = gr;
-      } else {
-        g.fillStyle = '#123b2c';
-      }
+      } else g.fillStyle = pal.flat;
       g.fill();
-      if (Q.shade === 2) {
-        g.strokeStyle = 'rgba(126,247,200,0.07)'; g.lineWidth = 1.5; g.stroke();
-      }
+      if (shade === 2) { g.strokeStyle = pal.line; g.lineWidth = 1.5; g.stroke(); }
     }
+    return { c, w, h };
+  }
+  function buildFloor(ctx) {
+    const { c, w, h } = makeFloorTile(BACKGROUNDS[bgIndex], Q.shade);
     floorPattern = ctx.createPattern(c, 'repeat');
     if (floorPattern.setTransform && typeof DOMMatrix !== 'undefined') {
       floorPattern.setTransform(new DOMMatrix().scale(w / c.width, h / c.height));
     }
   }
-
   /* ═════════════ GRADE ESPACIAL ═════════════ */
   class Grid {
     constructor(size) { this.size = size; this.cells = new Map(); this.used = []; }
@@ -323,7 +385,8 @@
       this.alive = true;
       this.boost = false;
       this.boostAcc = 0;
-      this.hat = isPlayer || Math.random() < 0.4;
+      this.acc = isPlayer ? selectedCos : (Math.random() < 0.4 ? 'hat' : (Math.random() < 0.15 ? 'antlers' : 'none'));
+      this.pulse = 0;
       this.think = 0;
       this.segs = [];
       const n = this.targetLen(), sp = this.spacing();
@@ -479,7 +542,7 @@
     const used = new Set(snakes.map((s) => s.name));
     const free = BOT_NAMES.filter((n) => !used.has(n));
     const name = free.length ? free[(Math.random() * free.length) | 0] : 'Bot ' + uid;
-    snakes.push(new Snake(name, SKINS[(Math.random() * SKINS.length) | 0], x, y, false));
+    snakes.push(new Snake(name, SKINS[(Math.random() * BOT_SKINS) | 0], x, y, false));
   }
 
   function initWorld() {
@@ -517,6 +580,7 @@
     buildFloor(ctx);
     buildVignette();
     sizeMenuCanvases();
+    if (skinOn) sizeSkinCanvases();
   }
 
   function buildVignette() {
@@ -537,7 +601,7 @@
   function adaptResolution(dtMs) {
     perf.ema += (dtMs - perf.ema) * 0.05;
     perf.t += dtMs;
-    if (!Q.dyn || perf.t < 1500) return;
+    if (!Q.dyn || !settings.dyn || perf.t < 1500) return;
     if (perf.ema > 21 && dynScale > 0.6) { dynScale = Math.max(0.6, dynScale - 0.1); perf.t = 0; resize(); }
     else if (perf.ema < 15.5 && dynScale < 1 && perf.t > 4000) { dynScale = Math.min(1, dynScale + 0.1); perf.t = 0; resize(); }
   }
@@ -571,7 +635,7 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && running) { input.boostKey = true; e.preventDefault(); }
-    if (e.code === 'Enter' && e.target.tagName !== 'INPUT' && $('menuScreen').classList.contains('active') && !$('settingsModal').classList.contains('show')) startGame();
+    if (e.code === 'Enter' && e.target.tagName !== 'INPUT' && $('menuScreen').classList.contains('active') && !document.querySelector('.modal.show')) startGame();
   });
   window.addEventListener('keyup', (e) => { if (e.code === 'Space') input.boostKey = false; });
 
@@ -614,7 +678,7 @@
         if (f.dead) return false;
         const dx = h.x - f.x, dy = h.y - f.y, d2 = dx * dx + dy * dy;
         if (d2 < (r + f.r) * (r + f.r)) {
-          f.dead = true; s.score += f.v;
+          f.dead = true; s.score += f.v; s.pulse = 1;
           if (Q.sparks && s.isPlayer && Math.random() < 0.5) burst(f.x, f.y, f.c, 3);
         } else if (d2 < reach * reach) {
           const d = Math.sqrt(d2) || 1, pull = Math.min(d, 260 * dt);
@@ -782,7 +846,7 @@
 
     // ─── espaço da tela ───
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    if (snow.length) {
+    if (snow.length && settings.snow) {
       const sp = snowSprite();
       for (const f of snow) {
         f.y += 0.0009 * f.z * 16;
@@ -805,7 +869,9 @@
     const k = d / (SPR * 2), full = (SPR * 2 + PAD * 2) * k, half = full / 2;
     const skin = s.skin;
     const sprites = skin.map(segSprite);
+    const step = stepOf(skin);
     const boosting = s.boost && s.score > 14;
+    if (s.pulse > 0) s.pulse = Math.max(0, s.pulse - 0.06);
 
     // brilho ao acelerar
     if (boosting && Q.glow) {
@@ -824,7 +890,20 @@
     for (let i = segs.length - 1; i >= 0; i--) {
       const g = segs[i];
       if (!inView(g.x, g.y, d)) continue;
-      ctx.drawImage(sprites[((i / 3) | 0) % sprites.length], g.x - half, g.y - half, full, full);
+      const n = segs.length;
+      let px0 = g.x, py0 = g.y;
+      if (Q.wave && i > 0 && i < n - 1) {
+        const a = segs[i - 1], b = segs[i + 1];
+        let nx = a.y - b.y, ny = b.x - a.x;
+        const nl = Math.sqrt(nx * nx + ny * ny) || 1;
+        const amp = r * 0.16 * Math.min(1, i / 8) * (boosting ? 1.5 : 1);
+        const w = Math.sin(time * 0.006 * (boosting ? 1.8 : 1) - i * 0.55) * amp;
+        px0 += (nx / nl) * w; py0 += (ny / nl) * w;
+      }
+      const tp = Q.taper ? 1 - 0.42 * Math.pow(i / n, 1.4) : 1;
+      const sq = i < 6 && s.pulse > 0 ? 1 + s.pulse * 0.16 * (1 - i / 6) : 1;
+      const fs = full * tp * sq, hf = fs / 2;
+      ctx.drawImage(sprites[((i / step) | 0) % sprites.length], px0 - hf, py0 - hf, fs, fs);
     }
 
     const h = segs[0];
@@ -849,17 +928,18 @@
     }
 
     // gorro de Natal (ponta para trás)
-    if (s.hat) {
+    if (s.acc === 'hat' || s.acc === 'antlers') {
       const hs = r * 1.9;
       ctx.save();
       ctx.translate(h.x - ca * r * 0.3, h.y - sa * r * 0.3);
       ctx.rotate(s.angle - Math.PI / 2);
-      ctx.drawImage(hatSprite(), -hs / 2, -hs * 0.85, hs, hs);
+      if (s.acc === 'hat') ctx.drawImage(hatSprite(), -hs / 2, -hs * 0.85, hs, hs);
+      else ctx.drawImage(antlerSprite(), -hs * 0.62, -hs * 0.95, hs * 1.24, hs * 1.24);
       ctx.restore();
     }
 
     // nome
-    if (!s.isPlayer && Q.shade) {
+    if (!s.isPlayer && Q.shade && settings.names) {
       ctx.font = `800 ${Math.round(12 / cam.zoom)}px Trebuchet MS, sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(255,255,255,0.75)';
@@ -907,6 +987,7 @@
   function frame(t) {
     if (!running) return;
     rafId = requestAnimationFrame(frame);
+    if (settings.fpsCap && last && t - last < 1000 / settings.fpsCap - 2) return;
     const dtMs = last ? t - last : 16.7;
     last = t;
     const dt = Math.min(0.05, dtMs / 1000);
@@ -964,22 +1045,83 @@
     startMenu();
   }
 
-  /* ═════════════ MENU: neve + mascote ═════════════ */
+  /* ═════════════ MENU: neve + botão de skin ═════════════ */
   const mbg = $('menuBgCanvas'), mbgCtx = mbg.getContext('2d');
-  const mas = $('mascotCanvas'), masCtx = mas.getContext('2d');
+  const skinBtnC = $('skinBtnCanvas'), skinBtnCtx = skinBtnC.getContext('2d');
   let menuRaf = 0, menuSnow = [], menuOn = false;
-  const masSize = { w: 0, h: 0 };
 
   function sizeMenuCanvases() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     mbg.width = Math.round(W * dpr); mbg.height = Math.round(H * dpr);
     mbgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const r = mas.getBoundingClientRect();
-    masSize.w = r.width; masSize.h = r.height;
-    mas.width = Math.max(1, Math.round(r.width * dpr)); mas.height = Math.max(1, Math.round(r.height * dpr));
-    masCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!menuSnow.length) {
       for (let i = 0; i < 70; i++) menuSnow.push({ x: Math.random(), y: Math.random(), z: rand(0.3, 1), s: rand(0, TAU) });
+    }
+  }
+
+  // Desenha uma cobra horizontal (usada no botão do menu, no palco de skins e no montador)
+  function drawSnakeStrip(g, w, h, skin, t, opts) {
+    const o = opts || {};
+    const n = o.n || 22;
+    const rad = Math.min(o.maxR || 11, h * (o.hk || 0.13), Math.max(5, (w - 16) / ((n - 1) * 0.95 + 2)));
+    const sp = rad * 0.95, step = stepOf(skin);
+    const sprites = skin.map(segSprite);
+    const total = (n - 1) * sp, x0 = w / 2 - total / 2;
+    const amp = h * (o.amp === undefined ? 0.16 : o.amp);
+    const pts = [];
+    for (let i = 0; i < n; i++) pts.push([x0 + i * sp, h * 0.56 + Math.sin(t * 0.004 - i * 0.45) * amp]);
+    const sh = shadowSprite();
+    for (const [x, y] of pts) g.drawImage(sh, x - rad * 1.2 + 3, y - rad * 1.2 + 6, rad * 2.4, rad * 2.4);
+    const k = (rad * 2) / (SPR * 2), full = (SPR * 2 + PAD * 2) * k;
+    for (let i = 0; i < n; i++) {
+      const [x, y] = pts[i];
+      const tp = Q.taper ? 1 - 0.4 * Math.pow((n - 1 - i) / n, 1.4) : 1;
+      const fs = full * tp;
+      g.drawImage(sprites[((n - 1 - i) / step | 0) % sprites.length], x - fs / 2, y - fs / 2, fs, fs);
+    }
+    const [hx, hy] = pts[n - 1], [bx, by] = pts[n - 2];
+    const a = Math.atan2(hy - by, hx - bx), ca = Math.cos(a), sa = Math.sin(a);
+    const er = rad * 0.4;
+    for (let e = -1; e <= 1; e += 2) {
+      const ex = hx + ca * rad * 0.3 - sa * rad * 0.48 * e, ey = hy + sa * rad * 0.3 + ca * rad * 0.48 * e;
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, er, 0, TAU); g.fill();
+      g.fillStyle = '#0b0f14'; g.beginPath(); g.arc(ex + ca * er * 0.35, ey + sa * er * 0.35, er * 0.55, 0, TAU); g.fill();
+    }
+    const acc = o.acc === undefined ? selectedCos : o.acc;
+    if (acc === 'hat' || acc === 'antlers') {
+      const hs = rad * 2.2;
+      g.save();
+      g.translate(hx - ca * rad * 0.3, hy - sa * rad * 0.3);
+      g.rotate(a - Math.PI / 2);
+      if (acc === 'hat') g.drawImage(hatSprite(), -hs / 2, -hs * 0.85, hs, hs);
+      else g.drawImage(antlerSprite(), -hs * 0.62, -hs * 0.95, hs * 1.24, hs * 1.24);
+      g.restore();
+    }
+  }
+
+  function drawSkinIcon() {
+    const w = skinBtnC.width, h = skinBtnC.height;
+    skinBtnCtx.clearRect(0, 0, w, h);
+    // mini cobra enrolada (S) usando os mesmos sprites
+    const skin = SKINS[selectedSkin], sprites = skin.map(segSprite), step = stepOf(skin);
+    const n = 20, rad = 12, k = (rad * 2) / (SPR * 2), full = (SPR * 2 + PAD * 2) * k;
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      pts.push([w * 0.5 + Math.sin(u * Math.PI * 2) * w * 0.26, h * 0.12 + u * h * 0.72 + rad]);
+    }
+    for (let i = 0; i < n; i++) {
+      const [x, y] = pts[i], tp = 0.6 + 0.4 * (i / n);
+      skinBtnCtx.drawImage(sprites[((n - 1 - i) / step | 0) % sprites.length], x - full * tp / 2, y - full * tp / 2, full * tp, full * tp);
+    }
+    const [hx, hy] = pts[n - 1];
+    skinBtnCtx.fillStyle = '#fff';
+    skinBtnCtx.beginPath(); skinBtnCtx.arc(hx - 5, hy - 2, 4, 0, TAU); skinBtnCtx.arc(hx + 5, hy - 2, 4, 0, TAU); skinBtnCtx.fill();
+    skinBtnCtx.fillStyle = '#0b0f14';
+    skinBtnCtx.beginPath(); skinBtnCtx.arc(hx - 5, hy - 1, 2, 0, TAU); skinBtnCtx.arc(hx + 5, hy - 1, 2, 0, TAU); skinBtnCtx.fill();
+    if (selectedCos === 'hat') {
+      skinBtnCtx.save(); skinBtnCtx.translate(hx, hy - 8); skinBtnCtx.rotate(-0.25);
+      skinBtnCtx.drawImage(hatSprite(), -16, -26, 32, 32); skinBtnCtx.restore();
     }
   }
 
@@ -987,71 +1129,191 @@
     if (!menuOn) return;
     menuRaf = requestAnimationFrame(menuFrame);
     mbgCtx.clearRect(0, 0, W, H);
-    const sp = snowSprite();
-    for (const f of menuSnow) {
-      f.y += 0.0007 * f.z; f.s += 0.015;
-      if (f.y > 1.03) { f.y = -0.03; f.x = Math.random(); }
-      const sz = 3 + f.z * 7;
-      mbgCtx.globalAlpha = 0.25 + f.z * 0.55;
-      mbgCtx.drawImage(sp, f.x * W + Math.sin(f.s) * 8 - sz / 2, f.y * H - sz / 2, sz, sz);
+    if (settings.snow) {
+      const sp = snowSprite();
+      for (const f of menuSnow) {
+        f.y += 0.0007 * f.z; f.s += 0.015;
+        if (f.y > 1.03) { f.y = -0.03; f.x = Math.random(); }
+        const sz = 3 + f.z * 7;
+        mbgCtx.globalAlpha = 0.25 + f.z * 0.55;
+        mbgCtx.drawImage(sp, f.x * W + Math.sin(f.s) * 8 - sz / 2, f.y * H - sz / 2, sz, sz);
+      }
+      mbgCtx.globalAlpha = 1;
     }
-    mbgCtx.globalAlpha = 1;
-    drawMascot(t);
-  }
-
-  function drawMascot(t) {
-    const w = masSize.w, h = masSize.h;
-    if (!w || !h) return;
-    masCtx.clearRect(0, 0, w, h);
-    const skin = SKINS[selectedSkin];
-    const sprites = skin.map(segSprite);
-    const n = 22;
-    // Preview menor e responsivo: mantém a cobra inteira visível no menu,
-    // inclusive em telas estreitas de celular.
-    const rad = Math.min(11, h * 0.13, Math.max(6, (w - 24) / 21.95));
-    const sp = rad * 0.95;
-    const total = (n - 1) * sp, x0 = w / 2 - total / 2;
-    const pts = [];
-    for (let i = 0; i < n; i++) {
-      const x = x0 + i * sp;
-      const y = h * 0.56 + Math.sin(t * 0.004 - i * 0.45) * h * 0.16;
-      pts.push([x, y]);
-    }
-    const sh = shadowSprite();
-    for (const [x, y] of pts) masCtx.drawImage(sh, x - rad * 1.2 + 3, y - rad * 1.2 + 6, rad * 2.4, rad * 2.4);
-    const k = (rad * 2) / (SPR * 2), full = (SPR * 2 + PAD * 2) * k;
-    for (let i = 0; i < n; i++) {
-      const [x, y] = pts[i];
-      masCtx.drawImage(sprites[((n - 1 - i) / 3 | 0) % sprites.length], x - full / 2, y - full / 2, full, full);
-    }
-    // cabeça à direita
-    const [hx, hy] = pts[n - 1], [bx, by] = pts[n - 2];
-    const a = Math.atan2(hy - by, hx - bx), ca = Math.cos(a), sa = Math.sin(a);
-    const er = rad * 0.4;
-    for (let e = -1; e <= 1; e += 2) {
-      const ex = hx + ca * rad * 0.3 - sa * rad * 0.48 * e, ey = hy + sa * rad * 0.3 + ca * rad * 0.48 * e;
-      masCtx.fillStyle = '#fff'; masCtx.beginPath(); masCtx.arc(ex, ey, er, 0, TAU); masCtx.fill();
-      masCtx.fillStyle = '#0b0f14'; masCtx.beginPath(); masCtx.arc(ex + ca * er * 0.35, ey + sa * er * 0.35, er * 0.55, 0, TAU); masCtx.fill();
-    }
-    const hs = rad * 2.2;
-    masCtx.save();
-    masCtx.translate(hx - ca * rad * 0.3, hy - sa * rad * 0.3);
-    masCtx.rotate(a - Math.PI / 2);
-    masCtx.drawImage(hatSprite(), -hs / 2, -hs * 0.85, hs, hs);
-    masCtx.restore();
   }
 
   function startMenu() {
     if (menuOn) return;
     menuOn = true;
     sizeMenuCanvases();
+    drawSkinIcon();
     menuRaf = requestAnimationFrame(menuFrame);
   }
   function stopMenu() { menuOn = false; cancelAnimationFrame(menuRaf); }
 
-  mas.addEventListener('click', () => {
-    selectedSkin = (selectedSkin + 1) % SKINS.length;
+  /* ═════════════ TELA DE SKINS ═════════════ */
+  const skinScr = $('skinScreen'), sBg = $('skinBgCanvas'), sBgCtx = sBg.getContext('2d');
+  const sStage = $('skinStage'), sStageCtx = sStage.getContext('2d');
+  let skinRaf = 0, skinOn = false, skinSlide = 0, skinSlideDir = 0, skinPrevIdx = 0;
+
+  function sizeSkinCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (const c of [sBg, sStage]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    sBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sStageCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const { c, w, h } = makeFloorTile(BACKGROUNDS[bgIndex], Q.shade);
+    const p = sBgCtx.createPattern(c, 'repeat');
+    if (p.setTransform && typeof DOMMatrix !== 'undefined') p.setTransform(new DOMMatrix().scale(w / c.width * 1.5, h / c.height * 1.5));
+    sBgCtx.fillStyle = p; sBgCtx.fillRect(0, 0, W, H);
+    const gr = sBgCtx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.6)');
+    sBgCtx.fillStyle = gr; sBgCtx.fillRect(0, 0, W, H);
+  }
+
+  function skinFrame(t) {
+    if (!skinOn) return;
+    skinRaf = requestAnimationFrame(skinFrame);
+    sStageCtx.clearRect(0, 0, W, H);
+    const bw = Math.min(W * 0.62, 420), bh = Math.min(H * 0.55, 260);
+    const cx = W / 2, cy = H * 0.5;
+    if (skinSlideDir) {
+      skinSlide += 0.09;
+      if (skinSlide >= 1) { skinSlide = 0; skinSlideDir = 0; }
+    }
+    const e = skinSlideDir ? skinSlide * skinSlide * (3 - 2 * skinSlide) : 0;
+    const draw = (idx, off, alpha) => {
+      sStageCtx.save();
+      sStageCtx.globalAlpha = alpha;
+      sStageCtx.translate(cx - bw / 2 + off, cy - bh / 2);
+      drawSnakeStrip(sStageCtx, bw, bh, SKINS[idx], t, { n: 26, maxR: 20, hk: 0.14, amp: 0.1 });
+      sStageCtx.restore();
+    };
+    if (skinSlideDir) {
+      draw(skinPrevIdx, -skinSlideDir * e * W * 0.5, 1 - e);
+      draw(selectedSkin, skinSlideDir * (1 - e) * W * 0.5, e);
+    } else draw(selectedSkin, 0, 1);
+  }
+
+  function updateSkinLabels() {
+    $('skinName').textContent = SKIN_NAMES[selectedSkin];
+    const dots = $('skinDots');
+    if (dots.children.length !== SKINS.length) dots.innerHTML = SKINS.map(() => '<i></i>').join('');
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i === selectedSkin));
+  }
+  function changeSkin(dir) {
+    skinPrevIdx = selectedSkin; skinSlideDir = dir; skinSlide = 0;
+    selectedSkin = (selectedSkin + dir + SKINS.length) % SKINS.length;
     store.set('skin', selectedSkin);
+    updateSkinLabels();
+  }
+  function openSkins() {
+    stopMenu();
+    $('menuScreen').classList.remove('active');
+    skinScr.classList.add('active');
+    sizeSkinCanvases(); drawBgThumb(); updateSkinLabels();
+    skinOn = true; skinRaf = requestAnimationFrame(skinFrame);
+  }
+  function closeSkins() {
+    skinOn = false; cancelAnimationFrame(skinRaf);
+    skinScr.classList.remove('active');
+    $('menuScreen').classList.add('active');
+    startMenu();
+  }
+  function drawBgThumb() {
+    const c = $('bgThumb'), g = c.getContext('2d');
+    const { c: tile } = makeFloorTile(BACKGROUNDS[bgIndex], 1);
+    const p = g.createPattern(tile, 'repeat');
+    if (p.setTransform && typeof DOMMatrix !== 'undefined') p.setTransform(new DOMMatrix().scale(0.3, 0.3));
+    g.fillStyle = p; g.fillRect(0, 0, c.width, c.height);
+  }
+
+  $('openSkins').addEventListener('click', openSkins);
+  $('skinOk').addEventListener('click', closeSkins);
+  $('skinPrev').addEventListener('click', () => changeSkin(-1));
+  $('skinNext').addEventListener('click', () => changeSkin(1));
+  window.addEventListener('keydown', (e) => {
+    if (!skinOn || document.querySelector('.modal.show')) return;
+    if (e.key === 'ArrowLeft') changeSkin(-1);
+    else if (e.key === 'ArrowRight') changeSkin(1);
+    else if (e.key === 'Enter' || e.key === 'Escape') closeSkins();
+  });
+
+  // trocar por arrastar o dedo
+  let dragX = null;
+  skinScr.addEventListener('pointerdown', (e) => { if (e.target === sBg || e.target === sStage) dragX = e.clientX; });
+  skinScr.addEventListener('pointerup', (e) => {
+    if (dragX === null) return;
+    const dx = e.clientX - dragX; dragX = null;
+    if (Math.abs(dx) > 50) changeSkin(dx < 0 ? 1 : -1);
+  });
+
+  /* ═════════════ Fundo / Acessórios / Montar cobra ═════════════ */
+  const openModal = (id) => $(id).classList.add('show');
+  const closeModal = (id) => $(id).classList.remove('show');
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
+  document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('show'); }));
+
+  function renderBgGrid() {
+    const grid = $('bgGrid'); grid.innerHTML = '';
+    BACKGROUNDS.forEach((b, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'chip' + (i === bgIndex ? ' sel' : '');
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d'), { c: tile } = makeFloorTile(b, 1);
+      const bp = g.createPattern(tile, 'repeat');
+      if (bp.setTransform && typeof DOMMatrix !== 'undefined') bp.setTransform(new DOMMatrix().scale(0.35, 0.35));
+      g.fillStyle = bp; g.fillRect(0, 0, 128, 128);
+      btn.append(c, document.createTextNode(b.name));
+      btn.onclick = () => {
+        bgIndex = i; store.set('bg', i);
+        buildFloor(ctx); sizeSkinCanvases(); drawBgThumb(); renderBgGrid();
+      };
+      grid.append(btn);
+    });
+  }
+  $('bgBtn').addEventListener('click', () => { renderBgGrid(); openModal('bgModal'); });
+
+  function renderCosGrid() {
+    const grid = $('cosGrid'); grid.innerHTML = '';
+    for (const co of COSMETICS) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'chip' + (co.id === selectedCos ? ' sel' : '');
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, 128, 128);
+      if (co.id === 'hat') g.drawImage(hatSprite(), 8, 8, 112, 112);
+      else if (co.id === 'antlers') g.drawImage(antlerSprite(), 8, 8, 112, 112);
+      else { g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 8; g.beginPath(); g.arc(64, 64, 30, 0, TAU); g.moveTo(43, 85); g.lineTo(85, 43); g.stroke(); }
+      btn.append(c, document.createTextNode(co.name));
+      if (co.exclusive) { const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = 'EXCLUSIVO'; btn.append(bd); }
+      btn.onclick = () => { selectedCos = co.id; store.set('cos', co.id); renderCosGrid(); drawSkinIcon(); };
+      grid.append(btn);
+    }
+  }
+  $('cosBtn').addEventListener('click', () => { renderCosGrid(); openModal('cosModal'); });
+
+  const bPrev = $('buildPreview');
+  function drawBuildPreview() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), r = bPrev.getBoundingClientRect();
+    bPrev.width = Math.max(1, Math.round(r.width * dpr)); bPrev.height = Math.max(1, Math.round(r.height * dpr));
+    const g = bPrev.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, r.width, r.height);
+    drawSnakeStrip(g, r.width, r.height, [$('bc0').value, $('bc1').value, $('bc2').value], 0, { n: 24, maxR: 14, hk: 0.3, amp: 0.1, acc: 'none' });
+  }
+  $('buildBtn').addEventListener('click', () => {
+    const cu = SKINS[SKINS.length - 1];
+    ['bc0', 'bc1', 'bc2'].forEach((id, i) => { $(id).value = cu[i]; });
+    $('bpat').value = String(customStep);
+    openModal('buildModal'); requestAnimationFrame(drawBuildPreview);
+  });
+  ['bc0', 'bc1', 'bc2', 'bpat'].forEach((id) => $(id).addEventListener('input', drawBuildPreview));
+  $('buildSave').addEventListener('click', () => {
+    const cols = ['bc0', 'bc1', 'bc2'].map((id) => $(id).value);
+    customStep = +$('bpat').value;
+    SKINS[SKINS.length - 1] = cols;
+    store.set('custom', cols); store.set('customStep', customStep);
+    skinPrevIdx = selectedSkin; selectedSkin = SKINS.length - 1; store.set('skin', selectedSkin);
+    updateSkinLabels(); drawSkinIcon(); closeModal('buildModal');
   });
 
   /* ═════════════ CONFIGURAÇÕES ═════════════ */
@@ -1061,7 +1323,12 @@
     $('qualityLabel').textContent = Q.label;
     document.querySelectorAll('.q-opt').forEach((b) => b.classList.toggle('sel', b.dataset.q === settings.quality));
     $('fpsToggle').checked = settings.fps;
+    $('dynToggle').checked = settings.dyn;
+    $('snowToggle').checked = settings.snow;
+    $('namesToggle').checked = settings.names;
+    $('fpsCap').value = String(settings.fpsCap);
     fpsEl.classList.toggle('on', settings.fps);
+    drawSkinIcon();
   }
   function setQuality(q) {
     settings.quality = q; Q = QUALITY[q]; store.set('quality', q);
@@ -1076,6 +1343,10 @@
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('show'); });
   document.querySelectorAll('.q-opt').forEach((b) => b.addEventListener('click', () => setQuality(b.dataset.q)));
   $('fpsToggle').addEventListener('change', (e) => { settings.fps = e.target.checked; store.set('fps', settings.fps); refreshMenuInfo(); });
+  $('dynToggle').addEventListener('change', (e) => { settings.dyn = e.target.checked; store.set('dyn', settings.dyn); if (!settings.dyn && dynScale !== 1) { dynScale = 1; resize(); } });
+  $('snowToggle').addEventListener('change', (e) => { settings.snow = e.target.checked; store.set('snow', settings.snow); });
+  $('namesToggle').addEventListener('change', (e) => { settings.names = e.target.checked; store.set('names', settings.names); });
+  $('fpsCap').addEventListener('change', (e) => { settings.fpsCap = +e.target.value; store.set('fpsCap', settings.fpsCap); });
 
   $('playBtn').addEventListener('click', startGame);
   $('againBtn').addEventListener('click', startGame);
@@ -1094,5 +1365,5 @@
   startMenu();
 
   // gancho para testes automatizados
-  window.__sp = { get player() { return player; }, get snakes() { return snakes; }, get scale() { return scale; }, setQuality };
+  window.__sp = { get player() { return player; }, get snakes() { return snakes; }, get scale() { return scale; }, setQuality, SKINS };
 })();

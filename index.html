@@ -54,9 +54,9 @@
     <svg class="xmas-corner bl"><use href="#holly"/></svg>
 
     <div class="menu-layer menu-header">
-      <button class="top-gear-btn" id="openSettings" type="button" aria-label="Configurações">
-        <span class="top-gear-icon">⚙️</span>
-        <span>CONFIG</span>
+      <button class="corner-btn" id="openSettings" type="button" aria-label="Configurações">
+        <span class="gear-icon">⚙️</span>
+        <span class="corner-label">Config</span>
       </button>
     </div>
 
@@ -71,19 +71,12 @@
         <path d="M4 6 Q 80 30 155 10 Q 230 30 306 6" stroke="#1f7a3c" stroke-width="4" fill="none" stroke-linecap="round"/>
         <path d="M4 6 Q 80 30 155 10 Q 230 30 306 6" stroke="#2fb35a" stroke-width="1.5" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>
         <g class="bulbs">
-          <circle cx="30" cy="14" r="4.5" fill="#ff3b4e"/>
-          <circle cx="62" cy="20" r="4.5" fill="#ffe047"/>
-          <circle cx="96" cy="21" r="4.5" fill="#3bc8ff"/>
-          <circle cx="128" cy="16" r="4.5" fill="#7dff5a"/>
-          <circle cx="182" cy="16" r="4.5" fill="#ff64cc"/>
-          <circle cx="214" cy="21" r="4.5" fill="#ffe047"/>
-          <circle cx="248" cy="20" r="4.5" fill="#ff3b4e"/>
-          <circle cx="280" cy="14" r="4.5" fill="#3bc8ff"/>
+          <circle cx="30" cy="14" r="4.5" fill="#ff3b4e"/><circle cx="62" cy="20" r="4.5" fill="#ffe047"/>
+          <circle cx="96" cy="21" r="4.5" fill="#3bc8ff"/><circle cx="128" cy="16" r="4.5" fill="#7dff5a"/>
+          <circle cx="182" cy="16" r="4.5" fill="#ff64cc"/><circle cx="214" cy="21" r="4.5" fill="#ffe047"/>
+          <circle cx="248" cy="20" r="4.5" fill="#ff3b4e"/><circle cx="280" cy="14" r="4.5" fill="#3bc8ff"/>
         </g>
       </svg>
-
-      <canvas class="mascot-stage" id="mascotCanvas" title="Toque para trocar a cor"></canvas>
-      <div class="skin-hint">Toque na cobrinha para trocar a cor</div>
     </div>
 
     <div class="menu-layer menu-actions">
@@ -101,13 +94,42 @@
         </span>
         <span class="play-text-col">
           <span class="play-label">JOGAR</span>
-          <span class="play-sub">Toque para começar</span>
+          <span class="play-sub">Contra os bots</span>
         </span>
       </button>
 
       <div class="menu-hint" id="menuHint">Mouse para guiar · Clique ou Espaço para acelerar</div>
       <div class="best-line">Recorde: <b id="bestScore">0</b> · Gráficos: <b id="qualityLabel">Alto</b></div>
     </div>
+
+    <button class="corner-btn skin-corner" id="openSkins" type="button" aria-label="Trocar skin">
+      <canvas id="skinBtnCanvas" width="120" height="120"></canvas>
+      <span class="corner-label">Trocar skin</span>
+    </button>
+    <div class="version-tag" id="versionTag">v1.0.1 beta</div>
+  </section>
+
+  <!-- ═════════════ ESCOLHA DE SKIN ═════════════ -->
+  <section id="skinScreen" class="screen">
+    <canvas id="skinBgCanvas"></canvas>
+    <button class="corner-btn sk-tl" id="bgBtn" type="button">
+      <canvas id="bgThumb" width="96" height="96"></canvas>
+      <span class="corner-label">Mudar fundo</span>
+    </button>
+    <button class="corner-btn sk-tr" id="cosBtn" type="button">
+      <svg class="corner-svg"><use href="#santaHat"/></svg>
+      <span class="corner-label">Acessórios</span>
+    </button>
+    <button class="arrow-btn left" id="skinPrev" type="button" aria-label="Skin anterior"><svg viewBox="0 0 64 64"><path d="M6 32 L30 8 V22 H58 V42 H30 V56 Z"/></svg></button>
+    <button class="arrow-btn right" id="skinNext" type="button" aria-label="Próxima skin"><svg viewBox="0 0 64 64"><path d="M58 32 L34 8 V22 H6 V42 H34 V56 Z"/></svg></button>
+    <canvas id="skinStage"></canvas>
+    <div class="skin-name" id="skinName">Skin</div>
+    <div class="skin-dots" id="skinDots"></div>
+    <button class="ok-btn" id="skinOk" type="button">OK</button>
+    <button class="corner-btn sk-br" id="buildBtn" type="button">
+      <svg class="corner-svg" viewBox="0 0 48 48"><circle cx="14" cy="24" r="9" fill="#ff3b4e"/><circle cx="24" cy="24" r="9" fill="#ffe047"/><circle cx="34" cy="24" r="9" fill="#3bc8ff"/></svg>
+      <span class="corner-label">Montar cobra</span>
+    </button>
   </section>
 
   <!-- ═════════════ JOGO ═════════════ -->
@@ -168,10 +190,41 @@
           <b>Alto ✨</b><span>Iluminação realista, sombras, reflexos, neve e luzes de Natal — com resolução dinâmica para rodar liso</span>
         </button>
       </div>
-      <label class="toggle-row">
-        <input type="checkbox" id="fpsToggle">
-        <span>Mostrar FPS</span>
-      </label>
+      <div class="setting-label">Desempenho</div>
+      <label class="toggle-row"><input type="checkbox" id="fpsToggle"><span>Mostrar FPS</span></label>
+      <label class="toggle-row"><input type="checkbox" id="dynToggle"><span>Resolução dinâmica (mantém o jogo liso)</span></label>
+      <label class="toggle-row"><input type="checkbox" id="snowToggle"><span>Neve na tela</span></label>
+      <label class="toggle-row"><input type="checkbox" id="namesToggle"><span>Nomes dos bots</span></label>
+      <div class="select-row"><span>Limite de FPS</span>
+        <select id="fpsCap"><option value="0">Livre</option><option value="60">60</option><option value="30">30 (economiza bateria)</option></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="bgModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head"><h2>Mudar fundo</h2><button class="modal-close" data-close="bgModal" type="button" aria-label="Fechar">✕</button></div>
+      <div class="chip-grid" id="bgGrid"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="cosModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head"><h2>Acessórios</h2><button class="modal-close" data-close="cosModal" type="button" aria-label="Fechar">✕</button></div>
+      <div class="chip-grid" id="cosGrid"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="buildModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head"><h2>Montar cobra</h2><button class="modal-close" data-close="buildModal" type="button" aria-label="Fechar">✕</button></div>
+      <canvas id="buildPreview" class="build-preview"></canvas>
+      <div class="build-row"><span>Cor 1</span><input type="color" id="bc0"></div>
+      <div class="build-row"><span>Cor 2</span><input type="color" id="bc1"></div>
+      <div class="build-row"><span>Cor 3</span><input type="color" id="bc2"></div>
+      <div class="build-row"><span>Listras</span>
+        <select id="bpat"><option value="1">Finas</option><option value="3">Médias</option><option value="6">Largas</option></select></div>
+      <button class="ghost-btn" id="buildSave" type="button">Usar esta cobra</button>
     </div>
   </div>
 </div>
